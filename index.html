@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NeoPOS v2.3 - High Speed Scanner</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="h-screen flex flex-col overflow-hidden">
+
+    <header class="bg-white border-b border-slate-200 p-3 md:p-4 px-4 md:px-8 flex justify-between items-center shadow-sm z-10">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 bg-indigo-600 rounded-xl flex items-center justify-center text-white shadow-lg shadow-indigo-200">
+                <i class="fas fa-bolt text-xl"></i>
+            </div>
+            <div>
+                <h1 class="text-sm md:text-lg font-black text-slate-800 leading-none">NeoPOS <span class="text-indigo-600">v2.3</span></h1>
+                <p class="text-[8px] md:text-[10px] font-bold text-slate-400 uppercase tracking-widest">Fast Scan Mode</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-2 md:gap-4">
+            <button onclick="toggleHistory()" class="bg-slate-100 hover:bg-indigo-600 hover:text-white px-3 md:px-5 py-2 rounded-xl md:rounded-2xl text-[10px] md:text-xs font-black transition-all text-slate-600">
+                <i class="fas fa-chart-line md:mr-2"></i> <span class="hidden md:inline">LAPORAN</span>
+            </button>
+            <div id="clock" class="font-mono text-[10px] md:text-sm font-bold text-indigo-600 bg-indigo-50 px-3 py-2 rounded-xl">00:00:00</div>
+        </div>
+    </header>
+
+    <main class="flex-1 flex flex-col lg:flex-row overflow-hidden">
+        <div class="flex-1 p-4 md:p-6 overflow-y-auto bg-slate-50/50">
+            <div class="max-w-6xl mx-auto space-y-6 md:space-y-8">
+                
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
+                    <div class="bg-white p-4 md:p-6 rounded-[24px] md:rounded-[32px] shadow-sm border border-slate-200">
+                        <div class="flex justify-between items-center mb-4">
+                            <h2 class="font-bold text-slate-700 text-[10px] uppercase tracking-wider">Scanner Kamera</h2>
+                            <div class="flex gap-2">
+                                <button onclick="switchCamera()" class="text-[9px] bg-indigo-100 text-indigo-600 px-2 py-1 rounded-md font-black hover:bg-indigo-600 hover:text-white transition-all">
+                                    <i class="fas fa-camera-rotate mr-1"></i> SWITCH
+                                </button>
+                                <span id="scan-status" class="text-[9px] bg-green-100 text-green-600 px-2 py-1 rounded-md font-black">READY</span>
+                            </div>
+                        </div>
+                        <div id="reader"></div>
+                        <p class="text-[8px] text-center mt-3 text-slate-400 font-bold uppercase tracking-widest">Arahkan QR Code ke Kamera</p>
+                    </div>
+
+                    <div class="md:col-span-2 bg-white p-4 md:p-6 rounded-[24px] md:rounded-[32px] shadow-sm border border-slate-200">
+                        <div class="flex justify-between items-center mb-4">
+                            <h2 class="font-bold text-slate-700 text-[10px] uppercase tracking-wider">Metode Bayar</h2>
+                            <input type="number" id="manual-input" placeholder="Kode Manual..." class="bg-slate-100 border-none px-3 py-1 rounded-lg text-xs font-bold outline-none focus:ring-2 focus:ring-indigo-500 w-24 md:w-32">
+                        </div>
+                        <div class="grid grid-cols-3 gap-2 md:gap-4">
+                            <button onclick="setPayment('CASH')" id="pay-CASH" class="pay-method border-2 border-indigo-600 bg-indigo-50 text-indigo-600 p-3 md:p-4 rounded-xl md:rounded-2xl flex flex-col items-center gap-2 transition-all">
+                                <i class="fas fa-money-bill-wave text-lg md:text-xl"></i>
+                                <span class="font-black text-[8px] md:text-[10px] uppercase">Cash</span>
+                            </button>
+                            <button onclick="setPayment('TF')" id="pay-TF" class="pay-method border-2 border-transparent bg-slate-100 text-slate-400 p-3 md:p-4 rounded-xl md:rounded-2xl flex flex-col items-center gap-2 transition-all">
+                                <i class="fas fa-university text-lg md:text-xl"></i>
+                                <span class="font-black text-[8px] md:text-[10px] uppercase text-center">Transfer</span>
+                            </button>
+                            <button onclick="setPayment('QRIS')" id="pay-QRIS" class="pay-method border-2 border-transparent bg-slate-100 text-slate-400 p-3 md:p-4 rounded-xl md:rounded-2xl flex flex-col items-center gap-2 transition-all">
+                                <i class="fas fa-qrcode text-lg md:text-xl"></i>
+                                <span class="font-black text-[8px] md:text-[10px] uppercase">QRIS</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <h2 class="text-base md:text-lg font-black text-slate-800 mb-4 md:mb-6 uppercase tracking-tight flex items-center gap-2">
+                        <i class="fas fa-layer-group text-indigo-600"></i> Etalase Barang
+                    </h2>
+                    <div id="product-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 md:gap-4"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="w-full lg:w-[380px] bg-white border-t lg:border-t-0 lg:border-l border-slate-200 flex flex-col shadow-2xl h-[40vh] lg:h-full">
+            <div class="p-4 md:p-6 border-b flex justify-between items-center bg-slate-50">
+                <h2 class="text-lg md:text-xl font-black text-slate-800 uppercase tracking-tighter">Ringkasan</h2>
+                <button onclick="clearCart()" class="text-[9px] font-black text-red-500 bg-red-50 px-3 py-1 rounded-full uppercase">Clear</button>
+            </div>
+            <div id="cart-list" class="flex-1 overflow-y-auto p-3 md:p-4 space-y-3"></div>
+            <div class="p-4 md:p-6 bg-white border-t space-y-4">
+                <div class="flex justify-between items-end px-2">
+                    <span class="text-[10px] font-black text-slate-400 uppercase">Total + Pajak</span>
+                    <span id="total-price" class="text-2xl md:text-3xl font-black text-indigo-600">Rp 0</span>
+                </div>
+                <div id="payment-instruction" class="hidden bg-slate-900 rounded-2xl md:rounded-3xl p-3 md:p-4 text-white"></div>
+                <button onclick="processPayment()" class="w-full bg-indigo-600 text-white py-3 md:py-4 rounded-xl md:rounded-2xl font-black text-base md:text-lg hover:bg-indigo-700 transition-all shadow-xl shadow-indigo-100 active:scale-95">
+                    KONFIRMASI BAYAR
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <div id="history-modal" class="hidden fixed inset-0 bg-slate-900/90 z-50 flex items-center justify-center p-4 backdrop-blur-sm">
+        <div class="bg-white rounded-[32px] md:rounded-[40px] w-full max-w-4xl max-h-[85vh] flex flex-col overflow-hidden">
+            <div class="p-6 md:p-8 border-b flex justify-between items-center">
+                <h3 class="font-black text-xl md:text-2xl text-slate-800 uppercase">Dashboard Laporan</h3>
+                <button onclick="toggleHistory()" class="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-400 hover:text-red-500 transition-all"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="flex-1 overflow-y-auto p-6 md:p-8 space-y-8">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
+                    <div class="bg-slate-50 p-6 rounded-3xl border border-slate-100">
+                        <p class="text-[10px] font-black text-slate-400 uppercase">Tunai</p>
+                        <h4 id="stat-cash" class="text-xl font-black text-indigo-600">Rp 0</h4>
+                    </div>
+                    <div class="bg-slate-50 p-6 rounded-3xl border border-slate-100">
+                        <p class="text-[10px] font-black text-slate-400 uppercase">Non-Tunai</p>
+                        <h4 id="stat-digital" class="text-xl font-black text-indigo-600">Rp 0</h4>
+                    </div>
+                    <div class="bg-indigo-600 p-6 rounded-3xl text-white">
+                        <p class="text-[10px] font-black opacity-70 uppercase">Total Omzet</p>
+                        <h4 id="stat-total" class="text-xl font-black">Rp 0</h4>
+                    </div>
+                </div>
+                <div class="bg-slate-50 p-6 rounded-3xl">
+                    <h4 class="text-xs font-black text-slate-800 mb-6 uppercase">Top 5 Produk Terjual</h4>
+                    <div id="bar-chart" class="bar-container"></div>
+                </div>
+                <div id="history-content" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="qris-modal" class="hidden fixed inset-0 bg-slate-900/95 z-[60] flex items-center justify-center p-6 backdrop-blur-md" onclick="closeLargeModal()">
+        <div class="bg-white p-6 md:p-8 rounded-[40px] md:rounded-[48px] max-w-sm w-full text-center modal-animate" onclick="event.stopPropagation()">
+            <div class="flex justify-between items-center mb-6">
+                <h3 id="modal-title" class="font-bold text-slate-800 uppercase tracking-tighter">Scan Kode</h3>
+                <button onclick="closeLargeModal()" class="text-slate-400 hover:text-red-500 transition-colors"><i class="fas fa-times text-xl"></i></button>
+            </div>
+            <img id="qris-large-img" src="" class="w-full aspect-square rounded-3xl shadow-2xl mb-6 border-8 border-slate-50">
+            <p id="qris-large-price" class="text-2xl md:text-3xl font-black text-indigo-600 mb-2"></p>
+            <p id="modal-desc" class="text-[10px] font-bold text-slate-400 uppercase tracking-widest"></p>
+        </div>
+    </div>
+
+    <div id="receipt-print" class="hidden font-mono text-sm p-4">
+        <center>
+            <h2 class="font-bold">NEOPOS STORE</h2>
+            <p>Bukti Pembayaran</p>
+            <p>========================</p>
+        </center>
+        <div id="receipt-items" class="my-4"></div>
+        <p>========================</p>
+        <div id="receipt-summary"></div>
+        <center class="mt-4"><p>TERIMA KASIH</p></center>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
